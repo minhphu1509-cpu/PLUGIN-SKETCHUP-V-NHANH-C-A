@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hướng dẫn Codex build plugin SketchUp - Quick Door Drawer</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f5f1ea;
+      color: #222;
+      line-height: 1.65;
+    }
+
+    .page {
+      max-width: 980px;
+      margin: 40px auto;
+      background: #fffaf3;
+      padding: 48px;
+      border-radius: 18px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.12);
+    }
+
+    h1 {
+      font-size: 34px;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      color: #111;
+    }
+
+    h2 {
+      margin-top: 36px;
+      padding-top: 18px;
+      border-top: 1px solid #ddd0bd;
+      font-size: 24px;
+      color: #33281f;
+    }
+
+    h3 {
+      margin-top: 24px;
+      font-size: 19px;
+      color: #4a3828;
+    }
+
+    p {
+      margin: 10px 0;
+    }
+
+    ul {
+      margin-top: 8px;
+    }
+
+    li {
+      margin: 5px 0;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #1f2937;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    .note {
+      background: #fff2d7;
+      border-left: 5px solid #d99b2b;
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin: 18px 0;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #1f2937;
+      color: #f8fafc;
+      padding: 22px;
+      border-radius: 14px;
+      overflow-x: auto;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    code {
+      background: #efe3d1;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .section {
+      margin-bottom: 28px;
+    }
+
+    .footer {
+      margin-top: 42px;
+      font-size: 13px;
+      color: #666;
+      border-top: 1px solid #ddd0bd;
+      padding-top: 18px;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .page {
+        box-shadow: none;
+        margin: 0;
+        max-width: none;
+        border-radius: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <span class="badge">CODEx BRIEF · SKETCHUP RUBY PLUGIN</span>
+
+    <h1>Hướng dẫn cho Codex build plugin SketchUp: Quick Door Drawer</h1>
+
+    <p>
+      Tài liệu này dùng để đưa trực tiếp cho Codex hoặc AI lập trình nhằm build một plugin Ruby cho SketchUp.
+      Plugin có nhiệm vụ vẽ nhanh các loại cửa kiến trúc bằng linework và khối cơ bản, có thể nhập thông số cửa,
+      loại vật liệu, kiểu cánh, khuôn bao, chỉ cửa, ô kính, đố cửa và hướng mở.
+    </p>
+
+    <div class="note">
+      <strong>Mục tiêu ưu tiên:</strong> tạo plugin hoạt động ổn định trước, giao diện đơn giản bằng
+      <code>UI.inputbox</code>. Sau đó mới mở rộng sang <code>HtmlDialog</code> nếu cần giao diện đẹp hơn.
+    </div>
+
+    <h2>1. Tên plugin</h2>
+    <p><strong>Quick Door Drawer</strong></p>
+    <p>Tên file chính:</p>
+    <pre>quick_door_drawer.rb</pre>
+
+    <h2>2. Mục tiêu plugin</h2>
+    <p>
+      Plugin giúp người dùng SketchUp vẽ nhanh cửa kiến trúc bằng cách nhập các thông số cơ bản.
+      Plugin cần tạo được các loại cửa sau:
+    </p>
+    <ul>
+      <li>Cửa nhôm kính Xingfa</li>
+      <li>Cửa gỗ</li>
+      <li>Cửa sắt</li>
+      <li>Cửa kính khung sắt</li>
+      <li>Cửa pano gỗ</li>
+      <li>Cửa lùa</li>
+      <li>Cửa mở quay 1 cánh</li>
+      <li>Cửa mở quay 2 cánh</li>
+      <li>Cửa xếp trượt</li>
+    </ul>
+
+    <h2>3. Yêu cầu giao diện</h2>
+    <p>Tạo menu trong SketchUp:</p>
+    <pre>Extensions > Quick Door Drawer > Vẽ cửa nhanh</pre>
+
+    <p>Khi người dùng bấm “Vẽ cửa nhanh”, hiển thị hộp thoại nhập thông số bằng <code>UI.inputbox</code>.</p>
+
+    <h3>Thông số cần nhập</h3>
+    <ul>
+      <li>Loại cửa</li>
+      <li>Chiều rộng cửa</li>
+      <li>Chiều cao cửa</li>
+      <li>Độ rộng khuôn bao</li>
+      <li>Độ dày khuôn bao</li>
+      <li>Độ dày cánh cửa</li>
+      <li>Khoảng hở giữa cánh và khuôn</li>
+      <li>Số cánh</li>
+      <li>Số đố ngang</li>
+      <li>Số đố đứng</li>
+      <li>Bật/tắt khuôn bao</li>
+      <li>Bật/tắt chỉ cửa</li>
+      <li>Bật/tắt ô kính</li>
+      <li>Bật/tắt tay nắm</li>
+      <li>Bật/tắt bản lề</li>
+      <li>Hướng mở: trái, phải, hai bên, trượt ngang</li>
+      <li>Vật liệu chính</li>
+    </ul>
+
+    <h2>4. Thông số mặc định</h2>
+    <pre>Chiều rộng cửa: 900 mm
+Chiều cao cửa: 2200 mm
+Khuôn bao rộng: 60 mm
+Khuôn bao dày: 40 mm
+Cánh dày: 40 mm
+Khoảng hở: 5 mm
+Số cánh: 1
+Đố ngang: 2
+Đố đứng: 1
+Hướng mở: trái
+Vật liệu mặc định: nhôm đen Xingfa</pre>
+
+    <h2>5. Nguyên tắc dựng hình</h2>
+    <ul>
+      <li>Vẽ theo mặt phẳng đứng XZ.</li>
+      <li>Chiều dày cửa phát triển theo trục Y.</li>
+      <li>Điểm gốc cửa đặt tại chân trái dưới của khuôn bao.</li>
+      <li>Đơn vị nhập là milimet.</li>
+      <li>Mỗi cửa phải được tạo thành một group riêng.</li>
+      <li>Các thành phần bên trong phải chia thành group con rõ ràng.</li>
+      <li>Line, face, group và material phải được đặt tên dễ hiểu.</li>
+      <li>Code phải sạch, có namespace, dễ bảo trì và dễ mở rộng.</li>
+    </ul>
+
+    <h2>6. Cấu trúc group bắt buộc</h2>
+    <pre>Quick_Door
+├── Door_Frame
+├── Door_Panel
+├── Door_Mullions
+├── Door_Trim
+├── Door_Glass
+├── Door_Hardware
+└── Door_Swing_Arc</pre>
+
+    <h2>7. Yêu cầu hình học chi tiết</h2>
+
+    <h3>7.1. Khuôn bao</h3>
+    <ul>
+      <li>Tạo khung chữ nhật bao ngoài.</li>
+      <li>Có chiều rộng khuôn và chiều dày khuôn.</li>
+      <li>Nếu là cửa nhôm Xingfa, thêm line phụ mô tả profile nhôm.</li>
+      <li>Nếu là cửa gỗ, khuôn có thể dày hơn và có thêm chỉ trang trí.</li>
+    </ul>
+
+    <h3>7.2. Cánh cửa</h3>
+    <ul>
+      <li>Cửa 1 cánh: tạo một panel.</li>
+      <li>Cửa 2 cánh: chia đôi chiều rộng thông thủy.</li>
+      <li>Cửa lùa: tạo hai hoặc nhiều cánh chồng nhẹ lên nhau.</li>
+      <li>Cánh có độ dày riêng.</li>
+      <li>Có khoảng hở giữa cánh và khuôn.</li>
+    </ul>
+
+    <h3>7.3. Đố cửa</h3>
+    <ul>
+      <li>Cho phép tạo đố ngang và đố đứng.</li>
+      <li>Đố nằm bên trong từng cánh.</li>
+      <li>Cửa Xingfa: đố mảnh, thẳng, hiện đại.</li>
+      <li>Cửa gỗ: đố dày hơn, có thể tạo pano.</li>
+      <li>Cửa sắt: đố dạng thanh hộp.</li>
+    </ul>
+
+    <h3>7.4. Kính</h3>
+    <ul>
+      <li>Nếu bật kính, tạo mặt kính trong các ô trống.</li>
+      <li>Kính có material trong suốt.</li>
+      <li>Kính nằm trong group riêng <code>Door_Glass</code>.</li>
+    </ul>
+
+    <h3>7.5. Chỉ cửa</h3>
+    <ul>
+      <li>Vẽ các line offset mảnh quanh khuôn và cánh.</li>
+      <li>Chỉ cửa ưu tiên cho cửa gỗ, cửa pano, cửa cổ điển.</li>
+      <li>Cho phép bật hoặc tắt.</li>
+    </ul>
+
+    <h3>7.6. Hướng mở</h3>
+    <ul>
+      <li>Cửa mở quay cần có cung mở 90 độ bằng <code>add_arc</code>.</li>
+      <li>Có line chỉ hướng mở.</li>
+      <li>Cửa lùa cần có ray trượt và mũi tên chỉ hướng trượt.</li>
+    </ul>
+
+    <h3>7.7. Tay nắm và bản lề</h3>
+    <ul>
+      <li>Tay nắm tạo bằng khối hộp nhỏ hoặc line đơn giản.</li>
+      <li>Bản lề tạo bằng các khối nhỏ ở cạnh cánh.</li>
+      <li>Bản lề đặt tại các cao độ hợp lý: gần trên, giữa, gần dưới.</li>
+    </ul>
+
+    <h2>8. Yêu cầu kỹ thuật Ruby SketchUp</h2>
+    <ul>
+      <li>Dùng <code>Sketchup.active_model</code>.</li>
+      <li>Dùng <code>model.start_operation</code> và <code>model.commit_operation</code>.</li>
+      <li>Dùng <code>entities.add_group</code>.</li>
+      <li>Dùng <code>entities.add_face</code>, <code>entities.add_line</code>, <code>entities.add_arc</code> khi cần.</li>
+      <li>Tạo material nếu chưa tồn tại.</li>
+      <li>Có xử lý lỗi nhập liệu.</li>
+      <li>Không làm crash SketchUp khi nhập sai thông số.</li>
+      <li>Có comments rõ ràng.</li>
+      <li>Không dùng biến global.</li>
+      <li>Toàn bộ code đặt trong module namespace.</li>
+    </ul>
+
+    <h2>9. Cấu trúc module đề xuất</h2>
+    <pre>module LSA
+  module QuickDoorDrawer
+    def self.show_dialog
+    end
+
+    def self.create_door(options)
+    end
+
+    def self.create_materials(model)
+    end
+
+    def self.create_frame(parent_group, options)
+    end
+
+    def self.create_panels(parent_group, options)
+    end
+
+    def self.create_mullions(parent_group, options)
+    end
+
+    def self.create_glass(parent_group, options)
+    end
+
+    def self.create_trim(parent_group, options)
+    end
+
+    def self.create_hardware(parent_group, options)
+    end
+
+    def self.create_swing_arc(parent_group, options)
+    end
+
+    def self.mm(value)
+      value.to_f.mm
+    end
+  end
+end</pre>
+
+    <h2>10. Đầu ra Codex cần tạo</h2>
+    <p>Codex cần trả về:</p>
+    <ul>
+      <li>Toàn bộ mã Ruby plugin hoàn chỉnh.</li>
+      <li>File chính tên <code>quick_door_drawer.rb</code>.</li>
+      <li>Code có thể copy vào thư mục Plugins của SketchUp.</li>
+      <li>Code cũng có thể chạy thử trực tiếp trong Ruby Console.</li>
+      <li>Giải thích cách cài đặt, sử dụng và mở rộng plugin.</li>
+    </ul>
+
+    <h2>11. Prompt hoàn chỉnh gửi cho Codex</h2>
+
+    <pre>Hãy build một plugin Ruby cho SketchUp tên “Quick Door Drawer”.
+
+Plugin giúp vẽ nhanh các loại cửa kiến trúc bằng linework và khối cơ bản. Người dùng nhập thông số, plugin tự động tạo hình cửa gồm: khuôn bao, cánh cửa, chỉ cửa, ô kính, thanh đố, bản lề, tay nắm và hướng mở.
+
+Ngôn ngữ: Ruby cho SketchUp 2022 trở lên.
+
+Tạo menu:
+Extensions > Quick Door Drawer > Vẽ cửa nhanh
+
+Giao diện ban đầu dùng UI.inputbox.
+
+Các loại cửa cần hỗ trợ:
+- Cửa nhôm kính Xingfa
+- Cửa gỗ
+- Cửa sắt
+- Cửa kính khung sắt
+- Cửa pano gỗ
+- Cửa lùa
+- Cửa mở quay 1 cánh
+- Cửa mở quay 2 cánh
+- Cửa xếp trượt
+
+Thông số nhập:
+- Loại cửa
+- Chiều rộng cửa
+- Chiều cao cửa
+- Độ rộng khuôn bao
+- Độ dày khuôn bao
+- Độ dày cánh cửa
+- Khoảng hở giữa cánh và khuôn
+- Số cánh
+- Số đố ngang
+- Số đố đứng
+- Có khuôn bao hay không
+- Có chỉ cửa hay không
+- Có kính hay không
+- Có tay nắm hay không
+- Có bản lề hay không
+- Hướng mở: trái / phải / hai bên / trượt ngang
+- Vật liệu chính
+
+Thông số mặc định:
+- Chiều rộng: 900 mm
+- Chiều cao: 2200 mm
+- Khuôn bao rộng: 60 mm
+- Khuôn bao dày: 40 mm
+- Cánh dày: 40 mm
+- Khoảng hở: 5 mm
+- Số cánh: 1
+- Đố ngang: 2
+- Đố đứng: 1
+
+Nguyên tắc dựng hình:
+- Vẽ theo mặt phẳng đứng XZ.
+- Chiều dày theo trục Y.
+- Điểm gốc cửa đặt tại chân trái dưới.
+- Đơn vị nhập là milimet.
+- Mỗi cửa là một group riêng.
+- Bên trong group chính có các group con:
+  Door_Frame
+  Door_Panel
+  Door_Mullions
+  Door_Trim
+  Door_Glass
+  Door_Hardware
+  Door_Swing_Arc
+
+Yêu cầu hình học:
+1. Khuôn bao:
+- Tạo khung chữ nhật bao ngoài.
+- Có độ rộng và độ dày.
+- Cửa nhôm Xingfa cần line phụ mô tả profile nhôm.
+
+2. Cánh cửa:
+- Cửa 1 cánh tạo một panel.
+- Cửa 2 cánh chia đôi chiều rộng.
+- Cửa lùa tạo hai hoặc nhiều cánh chồng nhẹ lên nhau.
+- Có khoảng hở giữa cánh và khuôn.
+
+3. Đố cửa:
+- Cho phép tạo đố ngang và đố đứng.
+- Đố nằm trong cánh cửa.
+- Cửa Xingfa dùng đố mảnh.
+- Cửa gỗ dùng đố dày hơn.
+- Cửa sắt dùng thanh hộp.
+
+4. Kính:
+- Nếu bật kính, tạo mặt kính trong các ô trống.
+- Kính có material trong suốt.
+- Group kính riêng.
+
+5. Chỉ cửa:
+- Vẽ các line offset mảnh quanh khuôn và cánh.
+- Có thể bật hoặc tắt.
+
+6. Hướng mở:
+- Cửa mở quay có cung mở 90 độ bằng add_arc.
+- Có line chỉ hướng mở.
+- Cửa lùa có ray trượt và mũi tên trượt.
+
+7. Tay nắm, bản lề:
+- Tạo tay nắm bằng khối hộp hoặc line.
+- Tạo bản lề bằng các khối nhỏ ở cạnh cánh.
+- Vị trí bản lề theo chiều cao cửa.
+
+Yêu cầu kỹ thuật:
+- Dùng Sketchup.active_model.
+- Dùng model.start_operation và model.commit_operation.
+- Dùng entities.add_group.
+- Dùng entities.add_face, add_line, add_arc.
+- Tạo material nếu chưa có.
+- Có xử lý lỗi nhập liệu.
+- Không làm crash SketchUp.
+- Code sạch, có comments rõ ràng.
+- Không dùng biến global.
+- Toàn bộ code đặt trong module namespace.
+- Dễ mở rộng thêm loại cửa mới.
+
+Hãy trả về đầy đủ mã Ruby plugin có thể lưu thành file quick_door_drawer.rb.
+Sau code, giải thích cách cài đặt, cách sử dụng, cách chỉnh thông số, cách mở rộng thêm loại cửa mới và cách sửa lỗi thường gặp.
+
+Ưu tiên tạo plugin hoạt động ổn định trước, giao diện đơn giản bằng UI.inputbox. Sau đó mới mở rộng sang HtmlDialog nếu cần giao diện đẹp hơn.</pre>
+
+    <div class="footer">
+      Tài liệu dành cho quy trình build plugin SketchUp bằng Codex hoặc AI lập trình.
+    </div>
+  </main>
+</body>
+</html>
